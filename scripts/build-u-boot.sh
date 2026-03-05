@@ -8,12 +8,26 @@ if [ "$(id -u)" -ne 0 ]; then
     exit 1
 fi
 
-cd "$(dirname -- "$(readlink -f -- "$0")")" && cd ..
+REPO_ROOT="$(cd "$(dirname -- "$(readlink -f -- "$0")")/.." && pwd)"
+[ -f "$REPO_ROOT/scripts/config" ] && source "$REPO_ROOT/scripts/config"
+
+cd "$REPO_ROOT"
 mkdir -p build && cd build
 
-# Download and build u-boot
+# Download and build u-boot (use UBOOT_TAG from scripts/config for a compatible release)
 if [ ! -d u-boot ]; then
-    git clone --progress --depth=1 -b v2022.01 http://git.denx.de/u-boot.git
+    if [ -n "$UBOOT_TAG" ]; then
+        git clone --progress --depth=1 -b "$UBOOT_TAG" https://github.com/u-boot/u-boot.git
+    else
+        git clone --progress --depth=1 https://github.com/u-boot/u-boot.git
+    fi
+else
+    if [ -n "$UBOOT_TAG" ]; then
+        git -C u-boot fetch origin tag "$UBOOT_TAG" --no-tags 2>/dev/null || true
+        git -C u-boot checkout "$UBOOT_TAG" 2>/dev/null || true
+    else
+        git -C u-boot pull --ff-only
+    fi
 fi
 cd u-boot
 
@@ -40,3 +54,4 @@ make ARCH=arm CROSS_COMPILE=aarch64-linux-gnu- rpi_arm64_defconfig
 # Compile u-boot binary
 make ARCH=arm CROSS_COMPILE=aarch64-linux-gnu- -j "$(nproc)"
 cp u-boot.bin ../u-boot-rpi-arm64.bin
+# Pi 5 uses the same binary (rpi_arm64_defconfig)

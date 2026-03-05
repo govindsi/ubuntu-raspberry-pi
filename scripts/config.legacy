@@ -1,0 +1,7 @@
+# Original build: Pi Zero 2W, Pi 3, Pi 4, Pi 400 (no Pi 5).
+# Same kernel/firmware refs as the original ubuntu-raspberry-pi project.
+
+RPI_RELEASE="${RPI_RELEASE:-1.20220830}"
+RPI_FIRMWARE_TAG="${RPI_FIRMWARE_TAG:-1.20220830}"
+UBOOT_TAG="${UBOOT_TAG:-v2022.01}"
+UBUNTU_RELEASE="${UBUNTU_RELEASE:-focal}"

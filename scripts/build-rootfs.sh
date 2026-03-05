@@ -8,7 +8,14 @@ if [ "$(id -u)" -ne 0 ]; then
     exit 1
 fi
 
-cd "$(dirname -- "$(readlink -f -- "$0")")" && cd ..
+REPO_ROOT="$(cd "$(dirname -- "$(readlink -f -- "$0")")/.." && pwd)"
+[ -f "$REPO_ROOT/scripts/config" ] && source "$REPO_ROOT/scripts/config"
+
+# Firmware ref: use RPI_FIRMWARE_TAG if set (for Pi 5 use e.g. 1.20240306), else RPI_RELEASE.
+# Config profiles (config.legacy / config.rpi) always set these.
+FIRMWARE_REF="${RPI_FIRMWARE_TAG:-$RPI_RELEASE}"
+
+cd "$REPO_ROOT"
 mkdir -p build && cd build
 
 if [ ! -d linux ]; then
@@ -18,7 +25,14 @@ fi
 
 # Download the raspberry pi firmware
 if [ ! -d firmware ]; then
-    git clone --depth 1 --progress -b 1.20220830 https://github.com/raspberrypi/firmware.git 
+    git clone --depth 1 --progress -b "$FIRMWARE_REF" https://github.com/raspberrypi/firmware.git
+else
+    if [ -n "$FIRMWARE_REF" ]; then
+        git -C firmware fetch origin tag "$FIRMWARE_REF" --no-tags 2>/dev/null || git -C firmware fetch origin 2>/dev/null || true
+        git -C firmware checkout "$FIRMWARE_REF" 2>/dev/null || true
+    else
+        git -C firmware pull --ff-only
+    fi
 fi
 
 # These env vars can cause issues with chroot
@@ -26,11 +40,19 @@ unset TMP
 unset TEMP
 unset TMPDIR
 
-# Debootstrap options
+# Debootstrap options (UBUNTU_RELEASE from config: focal=20.04, jammy=22.04, noble=24.04)
 arch=arm64
-release=focal
+release="${UBUNTU_RELEASE:-focal}"
 mirror=http://ports.ubuntu.com/ubuntu-ports
 chroot_dir=rootfs
+
+# Version for output tarball names (e.g. 20.04, 22.04, 24.04)
+case "$release" in
+  focal)  UBUNTU_VERSION=20.04 ;;
+  jammy)  UBUNTU_VERSION=22.04 ;;
+  noble)  UBUNTU_VERSION=24.04 ;;
+  *)     UBUNTU_VERSION="${release}" ;;
+esac
 
 # Clean chroot dir and make sure folder is not mounted
 umount -lf ${chroot_dir}/dev/pts 2> /dev/null || true
@@ -346,7 +368,7 @@ umount -lf ${chroot_dir}/dev/pts 2> /dev/null || true
 umount -lf ${chroot_dir}/* 2> /dev/null || true
 
 # Tar the entire rootfs
-cd ${chroot_dir} && XZ_OPT="-0 -T0" tar -cpJf ../ubuntu-20.04-preinstalled-server-arm64-rpi.rootfs.tar.xz . && cd ..
+cd ${chroot_dir} && XZ_OPT="-0 -T0" tar -cpJf ../ubuntu-${UBUNTU_VERSION}-preinstalled-server-arm64-rpi.rootfs.tar.xz . && cd ..
 
 # Mount the temporary API filesystems
 mkdir -p ${chroot_dir}/{proc,sys,run,dev,dev/pts}
@@ -378,4 +400,4 @@ umount -lf ${chroot_dir}/dev/pts 2> /dev/null || true
 umount -lf ${chroot_dir}/* 2> /dev/null || true
 
 # Tar the entire rootfs
-cd ${chroot_dir} && XZ_OPT="-0 -T0" tar -cpJf ../ubuntu-20.04-preinstalled-desktop-arm64-rpi.rootfs.tar.xz . && cd ..
+cd ${chroot_dir} && XZ_OPT="-0 -T0" tar -cpJf ../ubuntu-${UBUNTU_VERSION}-preinstalled-desktop-arm64-rpi.rootfs.tar.xz . && cd ..

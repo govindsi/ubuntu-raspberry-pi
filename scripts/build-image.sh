@@ -199,6 +199,15 @@ dtoverlay=dwc2,dr_mode=host
 
 [all]
 EOF
+    # Pi 5 uses rpi_arm64_defconfig (same binary as [all]); add [pi5] for correct DTB
+    cat >> ${mount_point}/boot/config.txt << EOF
+
+[pi5]
+kernel=u-boot-rpi-arm64.bin
+device_tree=bcm2712-rpi-5-b.dtb
+os_check=0
+EOF
+
     # Copy uboot binary
     cp u-boot-rpi-3.bin ${mount_point}/boot
     cp u-boot-rpi-4.bin ${mount_point}/boot

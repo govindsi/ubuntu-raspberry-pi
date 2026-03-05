@@ -8,12 +8,22 @@ if [ "$(id -u)" -ne 0 ]; then
     exit 1
 fi
 
-cd "$(dirname -- "$(readlink -f -- "$0")")" && cd ..
+REPO_ROOT="$(cd "$(dirname -- "$(readlink -f -- "$0")")/.." && pwd)"
+[ -f "$REPO_ROOT/scripts/config" ] && source "$REPO_ROOT/scripts/config"
+
+# Kernel ref: use RPI_RELEASE (same as firmware) for compatibility across all platforms
+KERNEL_REF="${RPI_RELEASE:-rpi-6.1.y}"
+
+cd "$REPO_ROOT"
 mkdir -p build && cd build
 
 # Download the raspberry pi linux kernel source
 if [ ! -d linux ]; then
-    git clone --depth=1 --progress -b 1.20220830 https://github.com/raspberrypi/linux
+    git clone --depth=1 --progress -b "$KERNEL_REF" https://github.com/raspberrypi/linux
+else
+    git -C linux fetch origin
+    git -C linux checkout "$KERNEL_REF" 2>/dev/null || git -C linux checkout "origin/$KERNEL_REF" 2>/dev/null || true
+    git -C linux pull --ff-only origin "$KERNEL_REF" 2>/dev/null || true
 fi
 cd linux
 

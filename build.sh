@@ -8,6 +8,11 @@ if [ "$(id -u)" -ne 0 ]; then
     exit 1
 fi
 
+# Profile (legacy or rpi): use argument so it works with sudo. E.g. sudo ./build.sh rpi
+if [ -n "$1" ]; then
+    export BUILD_PROFILE="$1"
+fi
+
 # Build the U-Boot bootloader
 ./scripts/build-u-boot.sh
 

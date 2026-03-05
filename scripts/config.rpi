@@ -1,0 +1,9 @@
+# RPi build (all 64-bit variants including Pi 5).
+# Kernel branch and firmware tag that include Pi 5 (BCM2712) support.
+# Pi 5 uses the same U-Boot as other 64-bit boards: rpi_arm64_defconfig (u-boot-rpi-arm64.bin).
+# UBUNTU_RELEASE: noble=24.04, jammy=22.04
+
+RPI_RELEASE="${RPI_RELEASE:-rpi-6.12.y}"
+RPI_FIRMWARE_TAG="${RPI_FIRMWARE_TAG:-1.20250915}"
+UBOOT_TAG="${UBOOT_TAG:-v2026.01}"
+UBUNTU_RELEASE="${UBUNTU_RELEASE:-noble}"
